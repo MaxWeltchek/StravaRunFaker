@@ -1,6 +1,9 @@
 #ide
 .idea/
 
+#python
+__pycache__
+
 #testing
 test.json
 test.py
