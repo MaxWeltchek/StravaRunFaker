@@ -5,5 +5,5 @@
 __pycache__
 
 #testing
-test.json
-test.py
+test.*
+output/
