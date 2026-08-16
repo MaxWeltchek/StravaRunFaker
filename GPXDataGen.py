@@ -69,5 +69,5 @@ def interpolatePoints(
             cumTime += 1/frequency + random.uniform(-variance, variance)
             t = timeDifference/cumTime
             lat, lon = interpolatePoint(points[i-1], points[i], t)
-            interpolatedPoints.append((lat, lon, points[2]))
+            interpolatedPoints.append((lat, lon, (points[i][2] - points[i-1][2]) * t))
     return np.array(interpolatedPoints)
