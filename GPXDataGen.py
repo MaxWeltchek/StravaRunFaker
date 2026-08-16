@@ -43,7 +43,10 @@ def generatePointTimes(
         newTime = times[i-1] + pointDistance/speed
         times[i] = newTime
 
-    return times
+    timedPoints = np.empty(len(times))
+    for i in range (len(times)):
+        timedPoints[i] = (points[i][0], points[i][1], times[i])
+    return timedPoints #(lat, lon, time)
 
 #t is the percent of the way from 1 to 2, t=0.25 means 25% of the way from 1 to 2
 def interpolatePoint(point1: tuple, point2: tuple, t: float) -> tuple:
