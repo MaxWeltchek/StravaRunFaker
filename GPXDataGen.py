@@ -8,6 +8,8 @@ import numpy as np
 import random
 import math
 
+rng = np.random.default_rng(1)
+
 def haversine(lat1, lon1, lat2, lon2) -> float:
     lat1, lon1, lat2, lon2 = map(math.radians, [lat1, lon1, lat2, lon2])
     dLat = lat2 - lat1
@@ -17,38 +19,6 @@ def haversine(lat1, lon1, lat2, lon2) -> float:
     c = 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
     return r * c #distance in meters
 
-#speed must be in m/s
-def generatePointTimes(
-        points: list,
-        firstPointTime: datetime,
-        baseSpeed: float,
-        noiseCoef: float,
-        correlationCoef: float,
-        minSpeed: float,
-        maxSpeed: float,
-        seed=None
-) -> list:
-    rng = np.random.default_rng(seed)
-    times = [firstPointTime]
-
-    noise = 0.0
-    drift = 0.0
-
-    for i in range(1, len(points)):
-        drift  += rng.normal(0, noiseCoef)
-        drift *= 0.999
-
-        noise = (correlationCoef * noise + np.sqrt(1 - correlationCoef ** 2) * rng.normal(0, noiseCoef))
-        pointDistance = haversine(points[i][0], points[i][1], points[i-1][0], points[i-1][1])
-        speed = max(min(baseSpeed + drift + noise, maxSpeed), minSpeed)
-        newTime = times[i-1] + timedelta(seconds=pointDistance/speed)
-        times.append(newTime)
-
-    timedPoints = []
-    for i in range (len(times)):
-        timedPoints.append((points[i][0], points[i][1], times[i]))
-    return timedPoints #(lat, lon, time)
-
 #t is the percent of the way from 1 to 2, t=0.25 means 25% of the way from 1 to 2
 def interpolatePoint(point1: tuple, point2: tuple, t: float) -> tuple:
     lat1, lon1 = point1[0], point1[1]
@@ -57,38 +27,92 @@ def interpolatePoint(point1: tuple, point2: tuple, t: float) -> tuple:
     lon = lon1 + t * (lon2 - lon1)
     return lat, lon
 
-#these points must contain time along with location as element 3 (lat, lon, time)
-def interpolatePoints(
-        points: list,
-        frequency: float = 1,
-        variance: float = 0.1,
-) -> list:
-    interpolatedPoints = []
-    for i in range (1, len(points)):
-        timeDifference = points[i][2] - points[i-1][2]
-        cumTime = timedelta()
-        numberOfInterpolatedPoints = math.floor(timeDifference.total_seconds()/frequency)
-        for _ in range (numberOfInterpolatedPoints):
-            cumTime += timedelta(seconds=1/frequency + random.uniform(-variance, variance))
-            t = cumTime/timeDifference
-            lat, lon = interpolatePoint(points[i-1], points[i], t)
-            interpolatedPoints.append((lat, lon, points[i-1][2] + timeDifference * t))
-    return interpolatedPoints
 
-def writeOut(
-        points: list,
-        firstPointTime: datetime,
+def generateNextSpeed(
         baseSpeed: float,
+        lastNoise: float,
+        lastDrift: float,
         noiseCoef: float,
         correlationCoef: float,
         minSpeed: float,
         maxSpeed: float,
-        seed=None,
-        interpolationFrequency: float = 1,
-        interpolationVariance: float = 0.1,
+) -> tuple:
+    global rng
+    noise, drift = lastNoise, lastDrift
+    drift += rng.normal(0, noiseCoef)
+    drift *= 0.9
+
+    noise = (correlationCoef * noise + np.sqrt(1 - correlationCoef ** 2) * rng.normal(0, noiseCoef))
+    speed = max(min(baseSpeed + drift + noise, maxSpeed), minSpeed)
+    return speed, noise, drift
+
+def findPointAlongPolyline(points: list, segmentLengths: list, distance: float) -> tuple:
+    walkingTotal = 0
+    endNode = -1
+    for i in range (len(segmentLengths)):
+        walkingTotal += segmentLengths[i]
+        if walkingTotal == distance:
+            return points[i+1]
+        elif walkingTotal > distance:
+            walkingTotal -= segmentLengths[i]
+            endNode = i
+            break
+    distanceBetweenEndNodeAndNext = haversine(points[endNode][0], points[endNode][1], points[endNode+1][0], points[endNode+1][1])
+    t = (distance-walkingTotal)/distanceBetweenEndNodeAndNext
+    return interpolatePoint(points[endNode], points[endNode+1], t)
+
+
+def generatePointTimes(
+        points: list,
+        firstPointTime: datetime,
+        activityTime: float, #seconds
+        minSpeed: float,
+        maxSpeed: float,
+        correlationCoef: float = 0.3,
+        noiseCoef: float = 0.005,
+        timingFreq: float = 1,
+        timingNoise: float = 0.1
+) -> list:
+    currentTime = firstPointTime
+    timedPoints = [(points[0][0], points[0][1], firstPointTime)]
+    totalRouteDistance = 0
+    segmentLengths = []
+    for i in range(0, len(points)-1):
+        dist = haversine(points[i][0], points[i][1], points[i+1][0], points[i+1][1])
+        totalRouteDistance += dist
+        segmentLengths.append(dist)
+    baseSpeed = totalRouteDistance/activityTime
+
+    distanceAlongRoute = 0
+    noise, drift = 0, 0
+    while distanceAlongRoute < totalRouteDistance:
+        dt = 1/(timingFreq + random.uniform(-timingNoise, timingNoise))
+        speed, noise, drift = generateNextSpeed(baseSpeed, noise, drift, noiseCoef, correlationCoef, minSpeed, maxSpeed)
+        distanceAlongRoute += dt * speed
+        distanceAlongRoute = min(distanceAlongRoute, totalRouteDistance)
+        latitude, longitude = findPointAlongPolyline(points, segmentLengths, distanceAlongRoute)
+        currentTime += timedelta(seconds=dt)
+        timedPoints.append((latitude, longitude, currentTime))
+    return timedPoints
+
+def writeOut(
+        points: list,
+        firstPointTime: datetime,
+        activityTime: float, #seconds
+        noiseCoef: float,
+        correlationCoef: float,
+        minSpeed: float,
+        maxSpeed: float,
 ) -> None:
-    timedPoints = generatePointTimes(points, firstPointTime, baseSpeed, noiseCoef, correlationCoef, minSpeed, maxSpeed, seed)
-    timedPoints = interpolatePoints(timedPoints, interpolationFrequency, interpolationVariance)
+    timedPoints = generatePointTimes(
+        points=points,
+        firstPointTime=firstPointTime,
+        activityTime = activityTime,
+        noiseCoef = noiseCoef,
+        correlationCoef = correlationCoef,
+        minSpeed = minSpeed,
+        maxSpeed =maxSpeed
+    )
 
     gpx = gpxpy.gpx.GPX()
     gpxTrack = gpxpy.gpx.GPXTrack()
@@ -112,3 +136,4 @@ def writeOut(
     os.makedirs(outputDir, exist_ok=True)
     with open (outputDir + f'Afternoon Run {datetime.now().isoformat()}.gpx', 'w') as f:
         f.write(gpxXML)
+    print("Wrote GPX file")
