@@ -1,0 +1,40 @@
+import math
+
+def haversine(lat1, lon1, lat2, lon2) -> float:
+    lat1, lon1, lat2, lon2 = map(math.radians, [lat1, lon1, lat2, lon2])
+    dLat = lat2 - lat1
+    dLon = lon2 - lon1
+    a = (math.sin(dLat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dLon / 2) ** 2)
+    r = 6371000.0 #meters
+    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
+    return r * c #distance in meters
+
+def interpolatePoint(point1: tuple, point2: tuple, t: float) -> tuple:
+    lat1, lon1 = point1[0], point1[1]
+    lat2, lon2 = point2[0], point2[1]
+    lat = lat1 + t * (lat2 - lat1)
+    lon = lon1 + t * (lon2 - lon1)
+    return lat, lon
+
+#t is the percent of the way from 1 to 2, t=0.25 means 25% of the way from 1 to 2
+def findPointAlongPolyline(points: list, segmentLengths: list, distance: float) -> tuple:
+    walkingTotal = 0
+    endNode = -1
+    for i in range (len(segmentLengths)):
+        walkingTotal += segmentLengths[i]
+        if walkingTotal == distance:
+            return points[i+1]
+        elif walkingTotal > distance:
+            walkingTotal -= segmentLengths[i]
+            endNode = i
+            break
+    distanceBetweenEndNodeAndNext = haversine(points[endNode][0], points[endNode][1], points[endNode+1][0], points[endNode+1][1])
+    t = (distance-walkingTotal)/distanceBetweenEndNodeAndNext
+    return interpolatePoint(points[endNode], points[endNode+1], t)
+
+def totalDistance(points: list) -> float:
+    total = 0
+    for i in range (1, len(points)):
+        distance = haversine(lat1=points[i - 1][0], lon1=points[i - 1][1], lat2=points[i][0], lon2=points[i][1])
+        total += distance
+    return total
