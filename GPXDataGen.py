@@ -1,6 +1,7 @@
 from datetime import datetime
 from datetime import timedelta
-from heartRateGenerator import generateHeartRatePoints
+from heartRateGenerator import generateHeartrateData
+from tools import haversine, findPointAlongPolyline, totalDistance
 
 import xml.etree.ElementTree as ET
 import os
@@ -11,24 +12,6 @@ import random
 import math
 
 rng = np.random.default_rng(1)
-
-def haversine(lat1, lon1, lat2, lon2) -> float:
-    lat1, lon1, lat2, lon2 = map(math.radians, [lat1, lon1, lat2, lon2])
-    dLat = lat2 - lat1
-    dLon = lon2 - lon1
-    a = (math.sin(dLat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dLon / 2) ** 2)
-    r = 6371000.0 #meters
-    c = 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
-    return r * c #distance in meters
-
-#t is the percent of the way from 1 to 2, t=0.25 means 25% of the way from 1 to 2
-def interpolatePoint(point1: tuple, point2: tuple, t: float) -> tuple:
-    lat1, lon1 = point1[0], point1[1]
-    lat2, lon2 = point2[0], point2[1]
-    lat = lat1 + t * (lat2 - lat1)
-    lon = lon1 + t * (lon2 - lon1)
-    return lat, lon
-
 
 def generateNextSpeed(
         baseSpeed: float,
@@ -47,22 +30,6 @@ def generateNextSpeed(
     noise = (correlationCoef * noise + np.sqrt(1 - correlationCoef ** 2) * rng.normal(0, noiseCoef))
     speed = max(min(baseSpeed + drift + noise, maxSpeed), minSpeed)
     return speed, noise, drift
-
-def findPointAlongPolyline(points: list, segmentLengths: list, distance: float) -> tuple:
-    walkingTotal = 0
-    endNode = -1
-    for i in range (len(segmentLengths)):
-        walkingTotal += segmentLengths[i]
-        if walkingTotal == distance:
-            return points[i+1]
-        elif walkingTotal > distance:
-            walkingTotal -= segmentLengths[i]
-            endNode = i
-            break
-    distanceBetweenEndNodeAndNext = haversine(points[endNode][0], points[endNode][1], points[endNode+1][0], points[endNode+1][1])
-    t = (distance-walkingTotal)/distanceBetweenEndNodeAndNext
-    return interpolatePoint(points[endNode], points[endNode+1], t)
-
 
 def generatePointTimes(
         points: list,
@@ -105,6 +72,7 @@ def writeOut(
         correlationCoef: float,
         minSpeed: float,
         maxSpeed: float,
+        hrNoiseCoef: float
 ) -> None:
     timedPoints = generatePointTimes(
         points=points,
@@ -116,8 +84,12 @@ def writeOut(
         maxSpeed =maxSpeed
     )
 
-    heartRate = generateHeartRatePoints(
-        len(timedPoints),
+    avgSpeed = totalDistance(timedPoints) / ((timedPoints[-1][2] - timedPoints[0][2]).total_seconds())
+    heartRate = generateHeartrateData(
+        timedPoints,
+        avgSpeed,
+        140,
+        hrNoiseCoef,
     )
 
     garminXMLSchema = "https://www.garmin.com/xmlschemas/TrackPointExtension/v2"

@@ -1,4 +1,5 @@
 import math
+import numpy as np
 
 def haversine(lat1, lon1, lat2, lon2) -> float:
     lat1, lon1, lat2, lon2 = map(math.radians, [lat1, lon1, lat2, lon2])
@@ -38,3 +39,13 @@ def totalDistance(points: list) -> float:
         distance = haversine(lat1=points[i - 1][0], lon1=points[i - 1][1], lat2=points[i][0], lon2=points[i][1])
         total += distance
     return total
+
+def generateNoiseArray(length: int, noiseCoef: float, smoothness: int) -> list:
+    minVal, maxVal = -noiseCoef, noiseCoef
+    numPoints = max(2, int(length / smoothness))
+
+    xPoints = np.linspace(0, length - 1, numPoints)
+    yPoints = np.random.uniform(minVal, maxVal, numPoints)
+
+    x = np.arange(length)
+    return np.interp(x, xPoints, yPoints).tolist()

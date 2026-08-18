@@ -1,3 +1,5 @@
+from tools import haversine, totalDistance, generateNoiseArray
+
 import numpy as np
 import random
 import math
@@ -9,27 +11,58 @@ def randomFloorOrCeil(num: float) -> int:
     else:
         return math.ceil(num)
 
-#0.1 is very consistent, 1 is pretty normal, >1 is good for noise
-def generateHeartRatePoints(
-        geoPointNumber: int,
-        hrBaseLine: float = 150,
-        noiseCoef: float = 1,
-        correlationCoef: float = 0.8,
-        minHr: float = 100,
-        maxHr: float = 190,
-        seed=None
-) -> np.ndarray:
-    rng = np.random.default_rng(seed)
-    hr = np.empty(geoPointNumber)
+def generateIntervalSpeeds(points: list) -> list:
+    intervalSpeeds = []
+    for i in range (1, len(points)):
+        distance = haversine(lat1 = points[i-1][0], lon1 = points[i-1][1], lat2 = points[i][0], lon2 = points[i][1])
+        dt = (points[i][2]-points[i-1][2]).total_seconds()
+        intervalSpeeds.append(distance/dt)
+    return intervalSpeeds
 
-    noise = 0.0
-    drift = 0.0
+def smooth(data: list, smoothingFactor: int) -> list:
+    smoothedData = []
+    for i in range (len(data)):
+        total = 0
+        for j in range (min(smoothingFactor, i+1)):
+            total += data[i-j]
+        smoothedData.append(total/min(smoothingFactor, i+1))
+    return smoothedData
 
-    for i in range(geoPointNumber):
-        drift += rng.normal(0, noiseCoef)
-        drift *= 0.999
+def calculateAverageSpeed(points: list) -> float:
+    dt = points[-1][2] - points[0][2]
+    return totalDistance(points)/dt
 
-        noise = (correlationCoef * noise + np.sqrt(1 - correlationCoef ** 2) * rng.normal(0, noiseCoef))
-        hr[i] = randomFloorOrCeil(hrBaseLine + drift + noise)
+def findPeriod(points: list) -> float:
+    totalTime = points[-1][2] - points[0][2]
+    return (totalTime/len(points)).total_seconds()
 
-    return np.clip(hr, minHr, maxHr)
+def effortToHeartRate(
+        speed: float,
+        averageSpeed: float,
+        baseHeartRate: int
+):
+    k = speed/averageSpeed
+    return baseHeartRate * k
+
+def generateHeartrateData(
+        GPSPoints: list,
+        averageSpeed: float,
+        baseHeartrate: int,
+        noiseCoefficient: float,
+        smoothingFactor: int = 10,
+        finalPassSmoothingFactor: int = 1
+) -> list:
+    intervalSpeeds = generateIntervalSpeeds(GPSPoints)
+    smoothedSpeeds = smooth(intervalSpeeds, math.ceil(smoothingFactor/findPeriod(GPSPoints))) #smooths over roughly {smoothingFactor} seconds
+
+    heartRate = []
+    for speedInterval in smoothedSpeeds:
+        heartRate.append(effortToHeartRate(speedInterval, averageSpeed, baseHeartrate))
+    heartRate.append(heartRate[-1])
+
+    noise = generateNoiseArray(len(heartRate), noiseCoefficient/100, len(GPSPoints)//10)
+    for i in range(len(heartRate)):
+        heartRate[i] = heartRate[i] + noise[i]
+    return smooth(heartRate, finalPassSmoothingFactor)
+
+
