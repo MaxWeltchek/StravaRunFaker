@@ -59,9 +59,9 @@ def generatePointTimes(
         speed, noise, drift = generateNextSpeed(baseSpeed, noise, drift, noiseCoef, correlationCoef, minSpeed, maxSpeed)
         distanceAlongRoute += dt * speed
         distanceAlongRoute = min(distanceAlongRoute, totalRouteDistance)
-        latitude, longitude = findPointAlongPolyline(points, segmentLengths, distanceAlongRoute)
+        lat, lng = findPointAlongPolyline(points, segmentLengths, distanceAlongRoute)
         currentTime += timedelta(seconds=dt)
-        timedPoints.append((latitude, longitude, currentTime))
+        timedPoints.append((lat, lng, currentTime))
     return timedPoints
 
 def writeOut(
@@ -104,10 +104,10 @@ def writeOut(
     gpxTrack.segments.append(gpxSegment)
 
     for i in range(len(timedPoints)):
-        lat, lon, time = timedPoints[i]
+        lat, lng, time = timedPoints[i]
         trackPoint = gpxpy.gpx.GPXTrackPoint(
             latitude=lat,
-            longitude=lon,
+            longitude=lng,
             time=time)
 
         extension = ET.Element(

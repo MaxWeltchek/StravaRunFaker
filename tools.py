@@ -2,21 +2,21 @@ import math
 import numpy as np
 import random
 
-def haversine(lat1, lon1, lat2, lon2) -> float:
-    lat1, lon1, lat2, lon2 = map(math.radians, [lat1, lon1, lat2, lon2])
+def haversine(lat1, lng1, lat2, lng2) -> float:
+    lat1, lng1, lat2, lng2 = map(math.radians, [lat1, lng1, lat2, lng2])
     dLat = lat2 - lat1
-    dLon = lon2 - lon1
-    a = (math.sin(dLat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dLon / 2) ** 2)
+    dLng = lng2 - lng1
+    a = (math.sin(dLat / 2) ** 2 + math.cos(lat1) * math.cos(lat2) * math.sin(dLng / 2) ** 2)
     r = 6371000.0 #meters
     c = 2 * math.atan2(math.sqrt(a), math.sqrt(1-a))
     return r * c #distance in meters
 
 def interpolatePoint(point1: tuple, point2: tuple, t: float) -> tuple:
-    lat1, lon1 = point1[0], point1[1]
-    lat2, lon2 = point2[0], point2[1]
+    lat1, lng1 = point1[0], point1[1]
+    lat2, lng2 = point2[0], point2[1]
     lat = lat1 + t * (lat2 - lat1)
-    lon = lon1 + t * (lon2 - lon1)
-    return lat, lon
+    lng = lng1 + t * (lng2 - lng1)
+    return lat, lng
 
 #t is the percent of the way from 1 to 2, t=0.25 means 25% of the way from 1 to 2
 def findPointAlongPolyline(points: list, segmentLengths: list, distance: float) -> tuple:
@@ -37,7 +37,7 @@ def findPointAlongPolyline(points: list, segmentLengths: list, distance: float) 
 def totalDistance(points: list) -> float:
     total = 0
     for i in range (1, len(points)):
-        distance = haversine(lat1=points[i - 1][0], lon1=points[i - 1][1], lat2=points[i][0], lon2=points[i][1])
+        distance = haversine(lat1=points[i - 1][0], lng1=points[i - 1][1], lat2=points[i][0], lng2=points[i][1])
         total += distance
     return total
 
