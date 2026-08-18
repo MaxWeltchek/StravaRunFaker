@@ -34,7 +34,7 @@ def generateRoute(points: list) -> list:
     response = requests.get(url)
     data = response.json()
     waypoints = []
-    for waypoint in data:
+    for waypoint in data['waypoints']:
         #backwards since it returns [lng,lat]
         waypoints.append((waypoint['location'][1], waypoint['location'][0]))
     return waypoints

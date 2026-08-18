@@ -124,7 +124,7 @@ def generateGPX(
     gpxXML = gpx.to_xml()
     return gpxXML
 
-def writeGPX(gpxXML: str) -> None:
+def saveGPX(gpxXML: str) -> None:
     outputDir = f"output/"
     os.makedirs(outputDir, exist_ok=True)
     with open (outputDir + f'Afternoon Run {datetime.now().isoformat()}.gpx', 'w') as f:

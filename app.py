@@ -1,0 +1,61 @@
+from flask import Flask
+from flask import render_template
+from flask import request, jsonify, Response
+
+from datetime import datetime
+
+from GPXDataGen import generateGPX
+from roadSnapper import generateRoute
+
+app = Flask(__name__)
+
+@app.get("/")
+def index():
+    return render_template("index.html")
+
+@app.post("/api/v1/points")
+def post():
+    payload = request.get_json()
+    points = payload["points"]
+    falseFile = createFalseFile(points, 1800)
+
+    print("sending response")
+    return Response(
+        falseFile,
+        content_type="application/xml; charset=utf-8",
+    )
+
+@app.post("/api/v1/snap")
+def snap():
+    payload = request.get_json()
+    points = payload["points"]
+    for i in range(len(points)):
+        points[i][0] = int(points[i][0])
+        points[i][1] = int(points[i][1])
+    route = generateRoute(points)
+    print("generated route")
+    return jsonify(f"generated route")
+
+
+def createFalseFile(
+        points: list,
+        activityTime: int,
+        firstPointTime: datetime = datetime.now(),
+        noiseCoef: float = 0.05,
+        correlationCoef: float = 0.1,
+        minSpeed: float = 1.0,
+        maxSpeed: float = 3.0,
+        hrNoiseCoef: int = 20
+) -> str:
+    route = generateRoute(points)
+    fakeData = generateGPX(
+        points = route,
+        firstPointTime = firstPointTime,
+        activityTime = activityTime,
+        noiseCoef = noiseCoef,
+        correlationCoef = correlationCoef,
+        minSpeed = minSpeed,
+        maxSpeed = maxSpeed,
+        hrNoiseCoef = hrNoiseCoef
+    )
+    return fakeData
