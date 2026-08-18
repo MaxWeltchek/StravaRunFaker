@@ -64,7 +64,7 @@ def generatePointTimes(
         timedPoints.append((lat, lng, currentTime))
     return timedPoints
 
-def writeOut(
+def generateGPX(
         points: list,
         firstPointTime: datetime,
         activityTime: float, #seconds
@@ -73,7 +73,7 @@ def writeOut(
         minSpeed: float,
         maxSpeed: float,
         hrNoiseCoef: float
-) -> None:
+) -> str:
     timedPoints = generatePointTimes(
         points=points,
         firstPointTime=firstPointTime,
@@ -122,7 +122,9 @@ def writeOut(
 
         gpxSegment.points.append(trackPoint)
     gpxXML = gpx.to_xml()
+    return gpxXML
 
+def writeGPX(gpxXML: str) -> None:
     outputDir = f"output/"
     os.makedirs(outputDir, exist_ok=True)
     with open (outputDir + f'Afternoon Run {datetime.now().isoformat()}.gpx', 'w') as f:
