@@ -1,5 +1,6 @@
 import math
 import numpy as np
+import random
 
 def haversine(lat1, lon1, lat2, lon2) -> float:
     lat1, lon1, lat2, lon2 = map(math.radians, [lat1, lon1, lat2, lon2])
@@ -49,3 +50,14 @@ def generateNoiseArray(length: int, noiseCoef: float, smoothness: int) -> list:
 
     x = np.arange(length)
     return np.interp(x, xPoints, yPoints).tolist()
+
+def cherryPick(dataSet: list) -> list:
+    cherryPickedData = []
+    nextPick = 0
+    for i in range (len(dataSet)):
+        if i == nextPick:
+            cherryPickedData.append(round(dataSet[i]))
+            nextPick += round(random.uniform(3,9))
+        else:
+            cherryPickedData.append(cherryPickedData[i-1])
+    return cherryPickedData

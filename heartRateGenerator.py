@@ -1,15 +1,20 @@
-from tools import haversine, totalDistance, generateNoiseArray
+from tools import haversine, totalDistance, generateNoiseArray, cherryPick
 
 import numpy as np
 import random
 import math
 
-def randomFloorOrCeil(num: float) -> int:
-    rand = random.choice([0, 1])
-    if rand == 0:
-        return math.floor(num)
+def randomFloorOrCeil(num: float = None, data: list = None) -> int | list:
+    if not num == None:
+        rand = random.choice([0, 1])
+        if rand == 0:
+            return math.floor(num)
+        else:
+            return math.ceil(num)
     else:
-        return math.ceil(num)
+        for i in range (len(data)):
+            data[i] = randomFloorOrCeil(data[i])
+        return data
 
 def generateIntervalSpeeds(points: list) -> list:
     intervalSpeeds = []
@@ -27,6 +32,12 @@ def smooth(data: list, smoothingFactor: int) -> list:
             total += data[i-j]
         smoothedData.append(total/min(smoothingFactor, i+1))
     return smoothedData
+
+def pushToCenter(data: list, center: int) -> list:
+    for i in range (len(data)):
+        distanceFromCenter = center - data[i]
+        data[i] += distanceFromCenter * 0.42
+    return data
 
 def calculateAverageSpeed(points: list) -> float:
     dt = points[-1][2] - points[0][2]
@@ -49,8 +60,8 @@ def generateHeartrateData(
         averageSpeed: float,
         baseHeartrate: int,
         noiseCoefficient: float,
-        smoothingFactor: int = 10,
-        finalPassSmoothingFactor: int = 1
+        smoothingFactor: int = 1,
+        finalPassSmoothingFactor: int = 15
 ) -> list:
     intervalSpeeds = generateIntervalSpeeds(GPSPoints)
     smoothedSpeeds = smooth(intervalSpeeds, math.ceil(smoothingFactor/findPeriod(GPSPoints))) #smooths over roughly {smoothingFactor} seconds
@@ -63,6 +74,9 @@ def generateHeartrateData(
     noise = generateNoiseArray(len(heartRate), noiseCoefficient/100, len(GPSPoints)//10)
     for i in range(len(heartRate)):
         heartRate[i] = heartRate[i] + noise[i]
-    return smooth(heartRate, finalPassSmoothingFactor)
-
+    heartRate = smooth(heartRate, finalPassSmoothingFactor)
+    heartRate = pushToCenter(heartRate, baseHeartrate)
+    for i in range(len(heartRate)):
+        heartRate[i] = round(heartRate[i])
+    return cherryPick(heartRate)
 
