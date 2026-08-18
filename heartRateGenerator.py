@@ -1,4 +1,13 @@
 import numpy as np
+import random
+import math
+
+def randomFloorOrCeil(num: float) -> int:
+    rand = random.choice([0, 1])
+    if rand == 0:
+        return math.floor(num)
+    else:
+        return math.ceil(num)
 
 #0.1 is very consistent, 1 is pretty normal, >1 is good for noise
 def generateHeartRatePoints(
@@ -21,6 +30,6 @@ def generateHeartRatePoints(
         drift *= 0.999
 
         noise = (correlationCoef * noise + np.sqrt(1 - correlationCoef ** 2) * rng.normal(0, noiseCoef))
-        hr[i] = hrBaseLine + drift + noise
+        hr[i] = randomFloorOrCeil(hrBaseLine + drift + noise)
 
     return np.clip(hr, minHr, maxHr)

@@ -1,6 +1,8 @@
 from datetime import datetime
 from datetime import timedelta
+from heartRateGenerator import generateHeartRatePoints
 
+import xml.etree.ElementTree as ET
 import os
 import gpxpy
 import gpxpy.gpx
@@ -114,7 +116,14 @@ def writeOut(
         maxSpeed =maxSpeed
     )
 
+    heartRate = generateHeartRatePoints(
+        len(timedPoints),
+    )
+
+    garminXMLSchema = "https://www.garmin.com/xmlschemas/TrackPointExtension/v2"
+
     gpx = gpxpy.gpx.GPX()
+    gpx.nsmap["gpxtpx"] = garminXMLSchema
     gpxTrack = gpxpy.gpx.GPXTrack()
     gpxTrack.name = "Afternoon run"
     gpx.tracks.append(gpxTrack)
@@ -122,13 +131,23 @@ def writeOut(
     gpxSegment = gpxpy.gpx.GPXTrackSegment()
     gpxTrack.segments.append(gpxSegment)
 
-    for point in timedPoints:
-        lat, lon, time = point
+    for i in range(len(timedPoints)):
+        lat, lon, time = timedPoints[i]
         trackPoint = gpxpy.gpx.GPXTrackPoint(
             latitude=lat,
             longitude=lon,
-            time=time
+            time=time)
+
+        extension = ET.Element(
+            f"{{{garminXMLSchema}}}extension",
         )
+        hrElement = ET.SubElement(
+            extension,
+            f"{{{garminXMLSchema}}}hr"
+        )
+        hrElement.text = str(heartRate[i])
+        trackPoint.extensions.append(extension)
+
         gpxSegment.points.append(trackPoint)
     gpxXML = gpx.to_xml()
 
