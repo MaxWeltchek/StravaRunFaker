@@ -9,7 +9,6 @@ import gpxpy
 import gpxpy.gpx
 import numpy as np
 import random
-import math
 
 rng = np.random.default_rng(1)
 
@@ -38,7 +37,7 @@ def generatePointTimes(
         minSpeed: float,
         maxSpeed: float,
         correlationCoef: float = 0.3,
-        noiseCoef: float = 0.005,
+        noiseCoef: float = 0.03,
         timingFreq: float = 1,
         timingNoise: float = 0.1
 ) -> list:

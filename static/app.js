@@ -7,6 +7,7 @@ L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
 map.on("click", handleMapClick)
 
 const polyLinePoints = []
+const markedPoints = []
 
 function handleMapClick(event) {
     const lat = event.latlng.lat
@@ -18,7 +19,19 @@ function handleMapClick(event) {
     )
     routeLine.addTo(map)
 
-    let marker = L.marker([lat, lng]).addTo(map)
+    markedPoints[markedPoints.length] = L.marker([lat, lng]).addTo(map)
+}
+
+function clearMarkedPoints() {
+    for (const point of markedPoints) {
+        point.remove()
+    }
+    markedPoints.length = 0
+}
+
+function clearLastPoint() {
+    markedPoints[-1].remove()
+    markedPoints.pop
 }
 
 async function sendPoints() {
@@ -37,7 +50,7 @@ async function sendPoints() {
 async function snapPoints() {
     try {
         const payload = {points: polyLinePoints}
-        const response = await fetch("/api/v1/snap", {
+        const response = await fetch("/api1/snap", {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
@@ -45,6 +58,10 @@ async function snapPoints() {
             body: JSON.stringify(payload)
         });
         const results = await response.json();
+        clearMarkedPoints()
+        for (const point of results) {
+            markedPoints[markedPoints.length] = L.marker(point[1], point[0]).addTo(map)
+        }
     } catch (error) {
         console.log(error)
     }
