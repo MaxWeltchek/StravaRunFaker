@@ -50,7 +50,7 @@ async function sendPoints() {
 async function snapPoints() {
     try {
         const payload = {points: polyLinePoints}
-        const response = await fetch("/api1/snap", {
+        const response = await fetch("/api/v1/snap", {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json'
