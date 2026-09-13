@@ -34,7 +34,7 @@ def snap():
         points[i][1] = int(points[i][1])
     route = generateRoute(points)
     print("generated route")
-    return jsonify(f"generated route")
+    return jsonify(route)
 
 
 def createFalseFile(
