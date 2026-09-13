@@ -8,30 +8,29 @@ map.on("click", handleMapClick)
 
 const polyLinePoints = []
 const markedPoints = []
+let routeLine = L.polyline(polyLinePoints, {color: "red", weight: 4}).addTo(map)
 
 function handleMapClick(event) {
-    const lat = event.latlng.lat
-    const lng = event.latlng.lng
-    console.log(lat, lng)
+    const { lat, lng } = event.latlng
     polyLinePoints.push([lat, lng])
-    const routeLine = L.polyline(polyLinePoints,
-        {color: "red", weight: 4}
-    )
-    routeLine.addTo(map)
-
-    markedPoints[markedPoints.length] = L.marker([lat, lng]).addTo(map)
+    routeLine.setLatLngs(polyLinePoints)
+    markedPoints.push(L.marker([lat, lng]).addTo(map))
 }
+
 
 function clearMarkedPoints() {
     for (const point of markedPoints) {
         point.remove()
     }
     markedPoints.length = 0
+    polyLinePoints.length = 0
+    routeLine.setLatLngs(polyLinePoints)
 }
 
 function clearLastPoint() {
-    markedPoints[-1].remove()
-    markedPoints.pop
+    polyLinePoints.pop()
+    markedPoints.pop().remove()
+    routeLine.setLatLngs(polyLinePoints)
 }
 
 async function sendPoints() {
@@ -79,3 +78,7 @@ const snapButton = document.querySelector('#snap-button')
 snapButton.addEventListener('click', snapPoints)
 const generateButton = document.querySelector('#generate-button')
 generateButton.addEventListener("click", sendPoints)
+const deleteLastButton = document.querySelector('#delete-last-button')
+deleteLastButton.addEventListener('click', clearLastPoint)
+const resetButton = document.querySelector('#reset-button')
+resetButton.addEventListener('click', clearMarkedPoints)
