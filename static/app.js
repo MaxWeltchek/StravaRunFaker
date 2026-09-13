@@ -57,10 +57,14 @@ async function snapPoints() {
             body: JSON.stringify(payload)
         });
         const results = await response.json();
-        clearMarkedPoints()
+        console.log("received response")
+        console.log(results)
+        polyLinePoints.length = 0
         for (const point of results) {
-            markedPoints[markedPoints.length] = L.marker(point[1], point[0]).addTo(map)
+            polyLinePoints.push(point)
         }
+        routeLine.setLatLngs(polyLinePoints)
+        console.log("updated polyline to snapped locations")
     } catch (error) {
         console.log(error)
     }
