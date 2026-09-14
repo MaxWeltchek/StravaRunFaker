@@ -32,6 +32,46 @@
                     output.textContent = slider.value;
                 });
             </script>
+            <div class="hstack">
+                <label for="hours">Hours</label><select id="hours"></select>
+                <label for="minutes">Minutes</label><select id="minutes"></select>
+                <script>
+                    {
+                        const menu = document.getElementById("hours");
+                        for (let i = 0; i < 24; i++) {
+                            const option = document.createElement("option");
+                            option.textContent = i;
+                            option.value = i;
+                            menu.appendChild(option)
+                        }
+                    }
+                </script>
+                <script>
+                    {
+                        const menu = document.getElementById("minutes");
+                        for (let i = 0; i < 60; i++) {
+                            const option = document.createElement("option");
+                            option.textContent = i;
+                            option.value = i;
+                            menu.appendChild(option)
+                        }
+                    }
+                </script>
+            </div>
+            <div class="hstack">
+                <label for="seconds">Seconds</label><select id="seconds"></select>
+                <script>
+                    {
+                        const menu = document.getElementById("seconds");
+                        for (let i = 0; i < 60; i++) {
+                            const option = document.createElement("option");
+                            option.textContent = i;
+                            option.value = i;
+                            menu.appendChild(option)
+                        }
+                    }
+                </script>
+            </div>
             <button id="delete-last-button">Delete Last</button>
             <button id="reset-button">Reset</button>
             <a id="download-button" download="route.gpx" class="button-link">download</a>
