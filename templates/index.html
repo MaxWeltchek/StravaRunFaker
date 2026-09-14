@@ -14,6 +14,24 @@
         <div id="controls">
             <button id="generate-button">Generate GPX</button>
             <button id="snap-button">Snap to road</button>
+            <p>Heart Rate Noise: <span id="value"> 0.5 </span></p>
+            <label for="heart-rate-noise"></label>
+            <input
+            type="range"
+            id="heart-rate-noise"
+            min="0"
+            max="1"
+            step="0.01"
+            value="0.5"
+            >
+            <script>
+                const slider = document.getElementById("heart-rate-noise");
+                const output = document.getElementById("value");
+
+                slider.addEventListener("input", () => {
+                    output.textContent = slider.value;
+                });
+            </script>
             <button id="delete-last-button">Delete Last</button>
             <button id="reset-button">Reset</button>
             <a id="download-button" download="route.gpx" class="button-link">download</a>
