@@ -2,7 +2,7 @@ from flask import Flask
 from flask import render_template
 from flask import request, jsonify, Response
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from GPXDataGen import generateGPX
 from roadSnapper import generateRoute
@@ -17,7 +17,7 @@ def index():
 def post():
     payload = request.get_json()
     points = payload["points"]
-    falseFile = createFalseFile(points, 1800)
+    falseFile = createFalseFile(points=points, activityTime=int(payload["duration"]), firstPointTime=payload["start"], hrNoiseCoef=int(payload["heartRateNoise"]))
 
     print("sending response")
     return Response(
@@ -40,7 +40,7 @@ def snap():
 def createFalseFile(
         points: list,
         activityTime: int,
-        firstPointTime: datetime = datetime.now(),
+        firstPointTime: int,
         noiseCoef: float = 0.05,
         correlationCoef: float = 0.1,
         minSpeed: float = 1.0,
@@ -50,7 +50,7 @@ def createFalseFile(
     route = generateRoute(points)
     fakeData = generateGPX(
         points = route,
-        firstPointTime = firstPointTime,
+        firstPointTime = datetime.fromtimestamp(firstPointTime, timezone.utc),
         activityTime = activityTime,
         noiseCoef = noiseCoef,
         correlationCoef = correlationCoef,

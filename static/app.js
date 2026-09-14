@@ -34,7 +34,19 @@ function clearLastPoint() {
 }
 
 async function sendPoints() {
-    const payload = {points: polyLinePoints}
+    const durationHours = document.getElementById('hours').value
+    const durationMinutes = document.getElementById('minutes').value
+    const durationSeconds = document.getElementById('seconds').value
+
+    const date = document.getElementById('start-date').value
+    const utcTime = new Date(date).getTime() / 1000
+
+    const payload = {
+        heartRateNoise: document.getElementById('heart-rate-noise').value,
+        duration: durationHours * 3600 + durationMinutes * 60 + durationSeconds,
+        start: utcTime,
+        points: polyLinePoints
+    }
     const response = await fetch("/api/v1/points", {
         method: 'POST',
         headers: {
