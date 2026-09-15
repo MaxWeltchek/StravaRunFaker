@@ -14,6 +14,7 @@ Strava Run Faker is a free, open source alternative to the website [fakemy.run](
     - python3 -m flask run --port 5000
 3. Open the webpage in a browser at the url flask provided
 4. Select your points, snap them to a road, tune your generation settings, and download your GPX file
+   - _note: raw gpx files contain a header that, when read, can be used to determine that the file was created through means other than an app like strava, this metadata disapears if you upload it to a site such as strava, including if it is redownloaded from that site_
 
 ## Maintaining
 This software is provided as is, no claim of its efficacy compared to any other services is made  
