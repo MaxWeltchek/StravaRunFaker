@@ -29,9 +29,6 @@ def post():
 def snap():
     payload = request.get_json()
     points = payload["points"]
-    for i in range(len(points)):
-        points[i][0] = points[i][0]
-        points[i][1] = points[i][1]
     route = generateRoute(points)
     print("generated route")
     return jsonify(route)
