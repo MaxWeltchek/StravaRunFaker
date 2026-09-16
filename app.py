@@ -37,7 +37,7 @@ def snap():
             pointChunk = []
             for j in range(6):
                 if i*6 + j < len(points):
-                    if i != 1:
+                    if i != 0:
                         pointChunk.append(points[i*6 + j - 1])
                     pointChunk.append(points[i*6+j])
                 else:
@@ -48,7 +48,6 @@ def snap():
             route += generateRoute(pointChunk)
     else:
         route = generateRoute(points)
-    print("generated route")
     return jsonify(route)
 
 
