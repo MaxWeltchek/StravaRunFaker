@@ -7,6 +7,8 @@ from datetime import datetime, timezone
 from GPXDataGen import generateGPX
 from roadSnapper import generateRoute
 
+import math
+
 app = Flask(__name__)
 
 @app.get("/")
@@ -29,7 +31,23 @@ def post():
 def snap():
     payload = request.get_json()
     points = payload["points"]
-    route = generateRoute(points)
+    if len(points) > 6:
+        chunkedPoints = []
+        for i in range (math.ceil(len(points)/6)):
+            pointChunk = []
+            for j in range(6):
+                if i*6 + j < len(points):
+                    if i != 1:
+                        pointChunk.append(points[i*6 + j - 1])
+                    pointChunk.append(points[i*6+j])
+                else:
+                    break
+            chunkedPoints.append(pointChunk)
+        route = []
+        for pointChunk in chunkedPoints:
+            route += generateRoute(pointChunk)
+    else:
+        route = generateRoute(points)
     print("generated route")
     return jsonify(route)
 
