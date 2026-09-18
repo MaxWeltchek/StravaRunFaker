@@ -8,6 +8,7 @@ map.on("click", handleMapClick)
 
 const polyLinePoints = []
 const markedPoints = []
+const markedPointsCoordinates = []
 let routeLine = L.polyline(polyLinePoints, {color: "red", weight: 4}).addTo(map)
 
 function handleMapClick(event) {
@@ -15,6 +16,7 @@ function handleMapClick(event) {
     polyLinePoints.push([lat, lng])
     routeLine.setLatLngs(polyLinePoints)
     markedPoints.push(L.marker([lat, lng]).addTo(map))
+    markedPointsCoordinates.push([lat, lng])
 }
 
 
@@ -23,6 +25,7 @@ function clearMarkedPoints() {
         point.remove()
     }
     markedPoints.length = 0
+    markedPointsCoordinates.length = 0
     polyLinePoints.length = 0
     routeLine.setLatLngs(polyLinePoints)
 }
@@ -30,6 +33,7 @@ function clearMarkedPoints() {
 function clearLastPoint() {
     polyLinePoints.pop()
     markedPoints.pop().remove()
+    markedPointsCoordinates.pop()
     routeLine.setLatLngs(polyLinePoints)
 }
 
@@ -60,7 +64,7 @@ async function sendPoints() {
 
 async function snapPoints() {
     try {
-        const payload = {points: polyLinePoints}
+        const payload = {points: markedPointsCoordinates};
         const response = await fetch("/api/v1/snap", {
             method: 'POST',
             headers: {
